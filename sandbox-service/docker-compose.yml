@@ -1,0 +1,126 @@
+version: "3.9"
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    ports:
+      - "8080:8080"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://sandbox:sandbox@postgres:5432/sandbox
+      REDIS_URL: redis://redis:6379/0
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ENABLED: "true"
+      DOCKER_ENABLED: "true"
+    depends_on:
+      - postgres
+      - redis
+      - minio
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+  worker-url:
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    command: celery -A app.core.celery_app:celery worker -Q url -c 8 --loglevel=info
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://sandbox:sandbox@postgres:5432/sandbox
+      REDIS_URL: redis://redis:6379/0
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ENABLED: "true"
+      DOCKER_ENABLED: "true"
+    depends_on:
+      - postgres
+      - redis
+      - minio
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+  worker-apk:
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    command: celery -A app.core.celery_app:celery worker -Q apk -c 2 --loglevel=info
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://sandbox:sandbox@postgres:5432/sandbox
+      REDIS_URL: redis://redis:6379/0
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ENABLED: "true"
+      DOCKER_ENABLED: "true"
+    depends_on:
+      - postgres
+      - redis
+      - minio
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+  worker-file:
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    command: celery -A app.core.celery_app:celery worker -Q file -c 4 --loglevel=info
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://sandbox:sandbox@postgres:5432/sandbox
+      REDIS_URL: redis://redis:6379/0
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ENABLED: "true"
+      DOCKER_ENABLED: "true"
+    depends_on:
+      - postgres
+      - redis
+      - minio
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sandbox
+      POSTGRES_PASSWORD: sandbox
+      POSTGRES_DB: sandbox
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - miniodata:/data
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  miniodata:

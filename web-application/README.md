@@ -128,10 +128,9 @@ Use the backend's seeded admin account:
 
 | Name | Role |
 |------|------|
-| **Sukhrob Tokhirov** | Backend Developer & Group Leader |
-| **Makhmedov Asilkhan** | Data Analyst |
-| **Anorov Rasulberdi** | Cyber Security & Developer |
-| **Sevinch Abdivaitova** | Communications Manager |
+| **Anorov Rasulberdi** | Cyber Security & Group Leader |
+| **Sukhrob Tokhirov** | Backend Developer |
+
 
 ## License
 

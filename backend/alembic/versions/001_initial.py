@@ -74,7 +74,7 @@ def upgrade() -> None:
         sa.Column("detected_file_name", sa.String(500), nullable=True),
         sa.Column("detected_file_type", sa.String(200), nullable=True),
         sa.Column("detected_url", sa.Text, nullable=True, index=True),
-        sa.Column("device_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("devices.id"), nullable=False),
+        sa.Column("device_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("devices.id"), nullable=True),
         sa.Column(
             "status",
             sa.Enum("new", "confirmed", "false_positive", "actioned", "archived", name="threatstatus"),

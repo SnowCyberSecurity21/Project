@@ -34,33 +34,45 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
 async def _seed_admin():
-    """Create default admin user if none exists; fix stale hash if needed."""
+    """Create the initial admin user if no admin user exists at all.
+
+    Rules:
+    - Runs only when the admin_users table is completely empty.
+    - NEVER modifies or re-hashes an existing user's password.
+    - Uses INITIAL_ADMIN_EMAIL / INITIAL_ADMIN_PASSWORD from settings.
+    - If INITIAL_ADMIN_PASSWORD is not set, generates a random password and
+      prints it ONCE to stdout so the operator can note it down.
+    """
+    import secrets as _secrets
     async with async_session_factory() as session:
-        result = await session.execute(
-            select(AdminUser).where(AdminUser.email == "admin@sqb.uz")
-        )
-        existing = result.scalar_one_or_none()
+        result = await session.execute(select(AdminUser))
+        existing = result.scalars().first()
         if existing:
-            # Fix stale password hash (e.g. bcrypt from a previous run)
-            if not existing.password_hash.startswith("$pbkdf2-sha256$"):
-                logger.warning("[seed] Admin has stale hash format, re-hashing password.")
-                existing.password_hash = hash_password("SafeTalk2026!")
-                await session.commit()
-                logger.info("[seed] Admin password re-hashed to pbkdf2_sha256.")
-            else:
-                logger.info("[seed] Admin user already exists, skipping.")
+            logger.info("[seed] Admin user(s) already exist — skipping seed.")
             return
 
+        password = settings.INITIAL_ADMIN_PASSWORD
+        if not password:
+            password = _secrets.token_urlsafe(20)
+            print(
+                "\n" + "=" * 60 +
+                "\n  INITIAL ADMIN PASSWORD (shown once, save it now!):" +
+                f"\n  Email   : {settings.INITIAL_ADMIN_EMAIL}" +
+                f"\n  Password: {password}" +
+                "\n" + "=" * 60 + "\n",
+                flush=True,
+            )
+
         admin = AdminUser(
-            email="admin@sqb.uz",
-            password_hash=hash_password("SafeTalk2026!"),
+            email=settings.INITIAL_ADMIN_EMAIL,
+            password_hash=hash_password(password),
             full_name="SQB Admin",
             role=AdminRole.SUPER_ADMIN,
             is_active=True,
         )
         session.add(admin)
         await session.commit()
-        logger.info("[seed] Created default admin user")
+        logger.info("[seed] Created initial admin user: %s", settings.INITIAL_ADMIN_EMAIL)
 
 
 @asynccontextmanager

@@ -17,6 +17,15 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Backend sync configuration — override in local.properties or CI environment
+        // For Android emulator, 10.0.2.2 routes to host machine's localhost
+        val backendUrl = project.findProperty("SAFETALK_BACKEND_URL") as String?
+            ?: "http://10.0.2.2:8000"
+        val ingestApiKey = project.findProperty("SAFETALK_INGEST_API_KEY") as String? ?: ""
+
+        buildConfigField("String", "BACKEND_URL", "\"$backendUrl\"")
+        buildConfigField("String", "INGEST_API_KEY", "\"$ingestApiKey\"")
     }
 
     buildTypes {
@@ -35,6 +44,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -68,6 +78,10 @@ dependencies {
 
     // ML Inference - Local ONNX Runtime
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.17.1")
+
+    // Backend sync
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.okhttp)
 }
 kotlin {
     jvmToolchain(17)

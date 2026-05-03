@@ -114,4 +114,23 @@ class HistoryRepository(private val database: HistoryDatabase) {
             GlobalStats(total, safe, suspicious, danger)
         }
     }
+
+    // ── Backend Sync ──────────────────────────────────────────────────────────
+
+    /** Returns up to [limit] unsynced AUTO_SMS / AUTO_TELEGRAM records. */
+    suspend fun getUnsyncedBatch(limit: Int = 50): List<HistoryEntity> {
+        return withContext(Dispatchers.IO) { dao.getUnsyncedBatch(limit) }
+    }
+
+    /** Marks the given record IDs as synced. */
+    suspend fun markSynced(ids: List<String>) {
+        if (ids.isEmpty()) return
+        withContext(Dispatchers.IO) {
+            ids.chunked(900).forEach { chunk -> dao.markSynced(chunk) }
+        }
+    }
+
+    suspend fun getUnsyncedCount(): Int {
+        return withContext(Dispatchers.IO) { dao.getUnsyncedCount() }
+    }
 }

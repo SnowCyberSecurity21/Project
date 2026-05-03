@@ -48,8 +48,8 @@ interface HistoryDao {
     @Query("SELECT COUNT(*) FROM analysis_history WHERE isHiddenFromHistory = 0")
     fun getHistoryCountFlow(): kotlinx.coroutines.flow.Flow<Int>
 
-    // ── Global Statistics (Ignored isHiddenFromHistory) ───────────────────────
-    
+    // ── Global Statistics (ignores isHiddenFromHistory) ───────────────────────
+
     @Query("SELECT COUNT(*) FROM analysis_history")
     fun getGlobalTotalCountFlow(): kotlinx.coroutines.flow.Flow<Int>
 
@@ -61,4 +61,26 @@ interface HistoryDao {
 
     @Query("SELECT COUNT(*) FROM analysis_history WHERE riskScore < 40")
     fun getGlobalSafeCountFlow(): kotlinx.coroutines.flow.Flow<Int>
+
+    // ── Backend Sync ──────────────────────────────────────────────────────────
+
+    /**
+     * Returns rows that have not yet been synced to the backend, ordered oldest first.
+     * Only AUTO_SMS and AUTO_TELEGRAM sources are synced (MANUAL scans stay local).
+     */
+    @Query("""
+        SELECT * FROM analysis_history
+        WHERE isSynced = 0
+          AND source IN ('AUTO_SMS', 'AUTO_TELEGRAM')
+        ORDER BY analyzedAt ASC
+        LIMIT :limit
+    """)
+    suspend fun getUnsyncedBatch(limit: Int = 50): List<HistoryEntity>
+
+    /** Mark a list of rows as successfully synced. */
+    @Query("UPDATE analysis_history SET isSynced = 1 WHERE id IN (:ids)")
+    suspend fun markSynced(ids: List<String>): Int
+
+    @Query("SELECT COUNT(*) FROM analysis_history WHERE isSynced = 0 AND source IN ('AUTO_SMS', 'AUTO_TELEGRAM')")
+    suspend fun getUnsyncedCount(): Int
 }

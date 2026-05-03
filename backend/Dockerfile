@@ -2,7 +2,7 @@ FROM python:3.12-slim
 
 WORKDIR /code
 
-# System deps for Playwright Chromium (install fonts + libs manually to avoid missing-package errors on Debian Trixie)
+# System deps for Playwright Chromium
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     fonts-liberation \
@@ -35,4 +35,8 @@ RUN pip install --no-cache-dir -r requirements.txt \
 
 COPY . .
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+# Run Alembic migrations then start with 4 workers (production mode, no --reload)
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4 --loop uvloop --http httptools"]

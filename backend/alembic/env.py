@@ -13,6 +13,10 @@ from app.config import settings
 
 # Import all models so metadata is populated
 from app.models import Threat, Device, AdminUser, AIAnalysis, AuditLog  # noqa: F401
+from app.models.scan_run import ScanRun  # noqa: F401
+from app.models.brand_asset import BrandAsset  # noqa: F401
+from app.models.scanner_pattern import ScannerPattern  # noqa: F401
+from app.models.discovered_domain import DiscoveredDomain  # noqa: F401
 
 config = context.config
 

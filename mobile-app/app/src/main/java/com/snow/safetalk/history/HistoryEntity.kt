@@ -25,7 +25,9 @@ data class HistoryEntity(
     val detectedFileName: String?,
     val detectedFileType: String?,
     val detectedUrl: String?,
-    val isHiddenFromHistory: Boolean = false // Isolates this row from the History UI without affecting external raw Stats calculations
+    val isHiddenFromHistory: Boolean = false,
+    // Sync tracking: false = not yet sent to backend, true = successfully synced
+    val isSynced: Boolean = false
 )
 
 fun HistoryEntity.toUiModel(): AnalysisResultUi {
@@ -67,6 +69,7 @@ fun AnalysisResultUi.toEntity(isHiddenFromHistory: Boolean = false): HistoryEnti
         detectedFileName = detectedFileName,
         detectedFileType = detectedFileType,
         detectedUrl = detectedUrl,
-        isHiddenFromHistory = isHiddenFromHistory
+        isHiddenFromHistory = isHiddenFromHistory,
+        isSynced = false  // new records always start as unsynced
     )
 }
